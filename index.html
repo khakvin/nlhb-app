@@ -32,7 +32,12 @@
 <body>
 <div id="splash"><img src="icon.svg" alt=""><p id="msg">NLHB Maintenance</p><button id="retry" type="button">Try again</button></div>
 <script>
+// The system now runs on its own server: go there (install the app from that address).
+location.replace('https://nlhb-p5tccdgu.on-forge.com/');
+</script>
+<script>
 (function () {
+  return;
   // The system itself (Google Apps Script). shell=1 tells it that it is inside this app.
   var APP = 'https://script.google.com/macros/s/AKfycbzhOOA0rQSZo1GWBkN3iJxJ_-jSE_W4LNz9keGBzwhbkcIDruZlge6KDbtwIpLrpOUC/exec';
   // The system's page is served from these Google hosts; only they may read or change what this app keeps.
