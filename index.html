@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NLHB Maintenance</title>
+<meta name="theme-color" content="#1A1310">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NLHB">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #1A1310; overflow: hidden; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #1A1310;
+    padding-top: env(safe-area-inset-top); box-sizing: border-box; }
+  #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 22px; background: #1A1310; color: #F5EDE8; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+    transition: opacity .35s ease; z-index: 2; text-align: center; padding: 24px; }
+  #splash.gone { opacity: 0; pointer-events: none; }
+  #splash img { width: 96px; height: 96px; animation: pulse 1.6s ease-in-out infinite; }
+  #splash p { margin: 0; opacity: .75; }
+  #splash button { display: none; font: inherit; color: #1A1310; background: #EF6841; border: 0; border-radius: 10px; padding: 10px 22px; }
+  #splash.offline img { animation: none; opacity: .5; }
+  #splash.offline button { display: inline-block; }
+  @keyframes pulse { 50% { transform: scale(.92); opacity: .8; } }
+  @media (prefers-reduced-motion: reduce) { #splash img { animation: none; } }
+</style>
+</head>
+<body>
+<div id="splash"><img src="icon.svg" alt=""><p id="msg">NLHB Maintenance</p><button id="retry" type="button">Try again</button></div>
+<script>
+(function () {
+  // The system itself (Google Apps Script). shell=1 tells it that it is inside this app.
+  var APP = 'https://script.google.com/macros/s/AKfycbzhOOA0rQSZo1GWBkN3iJxJ_-jSE_W4LNz9keGBzwhbkcIDruZlge6KDbtwIpLrpOUC/exec';
+  // The system's page is served from these Google hosts; only they may read or change what this app keeps.
+  var TRUSTED = /^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|script\.google\.com)$/;
+  var KEYS = ['token', 'lang', 'theme', 'lastName'];
+  var MSG = {
+    en: ['No internet connection', 'Try again'],
+    ar: ['لا يوجد اتصال بالإنترنت', 'حاول مرة أخرى'],
+    ku: ['هیچ پەیوەندیەک ب ئینتەرنێتێ نینە', 'دووبارە هەول بدە']
+  };
+  function get(k) { try { return localStorage.getItem('nlhb_' + k); } catch (e) { return null; } }
+  function set(k, v) { try { if (v === null) localStorage.removeItem('nlhb_' + k); else localStorage.setItem('nlhb_' + k, String(v)); } catch (e) {} }
+
+  var splash = document.getElementById('splash'), frame = null;
+  var lang = get('lang') || 'en', m = MSG[lang] || MSG.en;
+  document.getElementById('retry').textContent = m[1];
+  if (lang === 'ar' || lang === 'ku') document.documentElement.dir = 'rtl';
+
+  window.addEventListener('message', function (e) {
+    if (!TRUSTED.test(e.origin) || !e.data || typeof e.data !== 'object') return;
+    if (e.data.nlhb === 'hello') {
+      var values = {}; KEYS.forEach(function (k) { var v = get(k); if (v) values[k] = v; });
+      e.source.postMessage({ nlhb: 'state', values: values }, e.origin);
+    } else if (e.data.nlhb === 'set' && KEYS.indexOf(e.data.k) >= 0) {
+      set(e.data.k, e.data.v === null ? null : e.data.v);
+    }
+  });
+
+  function load() {
+    splash.classList.remove('offline', 'gone');
+    document.getElementById('msg').textContent = 'NLHB Maintenance';
+    if (!navigator.onLine) return offline();
+    if (frame) frame.remove();
+    frame = document.createElement('iframe');
+    frame.src = APP + '?shell=1';
+    frame.allow = 'camera; geolocation; clipboard-read; clipboard-write; fullscreen';
+    frame.onload = function () { setTimeout(function () { splash.classList.add('gone'); }, 250); };
+    document.body.appendChild(frame);
+  }
+  function offline() {
+    splash.classList.remove('gone'); splash.classList.add('offline');
+    document.getElementById('msg').textContent = m[0];
+  }
+  document.getElementById('retry').onclick = load;
+  window.addEventListener('online', function () { if (splash.classList.contains('offline')) load(); });
+  load();
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
+</script>
+</body>
+</html>
